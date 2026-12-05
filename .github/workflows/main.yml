@@ -1,0 +1,41 @@
+
+name: Build RacePlugin
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Find POM and build JAR
+        run: |
+          POM=$(find . -name pom.xml -not -path '*/.git/*' -print -quit)
+
+          if [ -z "$POM" ]; then
+            echo "ERROR: pom.xml not found!"
+            find . -maxdepth 5 -type f
+            exit 1
+          fi
+
+          echo "Found Maven project: $POM"
+          mvn -B -f "$POM" clean package
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: RacePlugin-JAR
+          path: '**/target/*.jar'
+          
